@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -276,7 +277,8 @@ type hookDir struct {
 // Symlinks are resolved and a folder inside a git directory is taken at the
 // working tree above it. A git command whose folder the reading cannot tell
 // counts in every folder, and unplaced says the call writes so. dropped says a
-// folder with something to check did not fit.
+// folder with something to check did not fit. At most maxHookDirs more, last,
+// are those the second reading guesses.
 func hookDirs(ev hookEvent, targets []string, runs []gitRun) (out []hookDir, dropped, unplaced bool) {
 	at := map[string]int{}
 	add := func(d hookDir, must bool) {
@@ -315,6 +317,13 @@ func hookDirs(ev hookEvent, targets []string, runs []gitRun) (out []hookDir, dro
 	if len(targets) > 0 {
 		return out, dropped, false
 	}
+	var guesses []gitRun
+	runs = slices.DeleteFunc(slices.Clone(runs), func(r gitRun) bool {
+		if r.Guess {
+			guesses = append(guesses, r)
+		}
+		return r.Guess
+	})
 	var anywhere hookDir // what the reading cannot place
 	for _, r := range runs {
 		switch {
@@ -343,6 +352,16 @@ func hookDirs(ev hookEvent, targets []string, runs []gitRun) (out []hookDir, dro
 		out[i].git = out[i].git || anywhere.git
 		out[i].writes = out[i].writes || anywhere.writes
 		out[i].into = out[i].into || anywhere.into
+	}
+	// guessed folders come after all of those and take no place from them
+	for n := len(out) + maxHookDirs; len(guesses) > 0 && len(out) < n; guesses = guesses[1:] {
+		r := guesses[0]
+		d := hookDir{path: norm(r.Dir), git: !r.IntoGit, writes: !r.IntoGit, into: r.IntoGit}
+		if !slices.ContainsFunc(out, func(o hookDir) bool {
+			return o.path == d.path && (o.writes || o.into) && (o.git || !d.git)
+		}) {
+			out = append(out, d)
+		}
 	}
 	return out, dropped, anywhere.writes || anywhere.into
 }
@@ -407,18 +426,36 @@ func shellRuns(ev hookEvent) []gitRun {
 	return hookReadShell(cmd, cwd)
 }
 
-// hookReadShell is readShell; a test replaces it.
-var hookReadShell = readShell
+// hookReadShell is the first reading of readShell; a test replaces it.
+var hookReadShell = readOnce
+
+// maxGuessTime bounds the second reading; past it the first one stands.
+const maxGuessTime = time.Second
 
 // shellRunsWithin is shellRuns, giving up after timeout: a reading that goes
 // on longer counts as a git command that writes, in a folder it cannot tell.
 func shellRunsWithin(ev hookEvent, timeout time.Duration) []gitRun {
-	ch := make(chan []gitRun, 1)
-	go func() { ch <- shellRuns(ev) }()
+	first, both := make(chan []gitRun, 1), make(chan []gitRun, 1)
+	go func() {
+		r := shellRuns(ev)
+		first <- r
+		if len(ev.Input.Command) == 0 || ev.Tool == "apply_patch" {
+			both <- r
+			return
+		}
+		both <- addGuesses(r, string(ev.Input.Command), cmp.Or(ev.Cwd, "."))
+	}()
+	late := time.After(timeout)
 	select {
-	case r := <-ch:
+	case r := <-first:
+		select {
+		case b := <-both:
+			return b
+		case <-late:
+		case <-time.After(maxGuessTime):
+		}
 		return r
-	case <-time.After(timeout):
+	case <-late:
 		return []gitRun{{Unknown: true}}
 	}
 }

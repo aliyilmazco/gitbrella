@@ -195,6 +195,21 @@ func TestHookDirsOfAShellCommand(t *testing.T) {
 	}
 }
 
+// Folders the second reading guesses take no place from the session's.
+func TestHookDirsGuessesComeLast(t *testing.T) {
+	root := t.TempDir()
+	real, _ := filepath.EvalSymlinks(root)
+	for _, d := range []string{"a", "b", "c", "d", "e", "f", "g", "here"} {
+		os.Mkdir(filepath.Join(root, d), 0o755)
+	}
+	ev := hookEvent{Cwd: filepath.Join(root, "here"), Tool: "Bash"}
+	ev.Input.Command = "up() { git -C \"$1\" commit -m x; }; up ../a; up ../b; up ../c; up ../d; up ../e; up ../f; up ../g; up ."
+	dirs, dropped, unplaced := hookDirs(ev, nil, shellRunsWithin(ev, 10*time.Second))
+	if len(dirs) != 1+maxHookDirs || dirs[0].path != filepath.Join(real, "here") || !dirs[0].writes || dirs[1].path != filepath.Join(real, "a") || dropped || !unplaced {
+		t.Errorf("%+v dropped=%v unplaced=%v", dirs, dropped, unplaced)
+	}
+}
+
 // Some tools pass the command as an argument list: it is read as the words
 // it is, a shell's -c script included.
 func TestShellCommandAsAList(t *testing.T) {

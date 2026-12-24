@@ -243,7 +243,7 @@ func TestReadShell(t *testing.T) {
 		"sh -c 'cat \"$1\"' _ .git/HEAD":                                              "",
 		"sh -c '\"$@\"' _ git commit":                                                 "/w:commit",
 		"f() { rm \"$1\"; }; f .git/index.lock":                                       "/w:>git",
-		"f() { git \"$@\"; }; f status; f commit -m x":                                "/w:$@ /w:$@ /w:status /w:commit",
+		"f() { git \"$@\"; }; f status; f commit -m x":                                "/w:$@ /w:$@ /w:commit",
 		"f() { git -C \"$1\" commit; shift; }; f ok dmg":                              ":commit",
 		"sh -c 'while [ $# -gt 0 ]; do git -C \"$1\" commit; shift; done' _ ok dmg":   ":commit",
 		// a filter between, a read, a substitution, a glob
@@ -317,6 +317,14 @@ func TestReadShellGuessesOnlyAdd(t *testing.T) {
 	two := readShell("printf 'git -C ok commit\ngit -C dmg commit\n' | xargs -0I{} sh -c {}", "/w")
 	if !slices.ContainsFunc(two, func(r gitRun) bool { return r.Dir == "/w/dmg" }) {
 		t.Errorf("two commands piped in: %v", two)
+	}
+}
+
+// A long list piped into xargs does not end the reading before what follows.
+func TestReadShellGoesOnAfterALongList(t *testing.T) {
+	cmd := "cat <<'EOF' | xargs -I{} touch {}\n" + strings.Repeat("src/file.txt\n", 1800) + "EOF\nrm -f .git/index.lock"
+	if !slices.ContainsFunc(readOnce(cmd, "/w"), func(r gitRun) bool { return r.Dir == "/w" && r.IntoGit }) {
+		t.Error("the write after the list is not read")
 	}
 }
 

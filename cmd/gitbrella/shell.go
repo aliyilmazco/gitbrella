@@ -34,6 +34,7 @@ type gitRun struct {
 	Args    []string // the subcommand and its arguments; nil for an unknown run
 	Unknown bool     // git appears where the reading does not follow it
 	IntoGit bool     // another program writes inside Dir's git directory
+	Guess   bool     // only the second reading found it: see readShell
 }
 
 // same reports whether o is a run of the same command in the same folder.
@@ -138,33 +139,38 @@ type funcDef struct {
 //
 // It is read twice. The second reading guesses what the first leaves unknown:
 // arguments, and the paths a pipe or a substitution brings. A guess may be
-// wrong, or one of many, so it only adds runs: what the first reading finds
+// wrong, or one of many, so it only adds writes: what the first reading finds
 // stands, a folder it cannot tell included.
 func readShell(command, cwd string) []gitRun {
-	var runs []gitRun
-	for _, guess := range []bool{false, true} {
-		rd := &reader{guess: guess, written: map[string]string{}, funcs: map[string]funcDef{}, aliases: map[string]string{}}
-		st := &shellState{cur: cwd, vars: map[string]string{}, exported: map[string]string{}, rd: rd}
-		found, _ := rd.read(command, []*shellState{st}, 0)
-		if !guess {
-			runs = found
-			if rd.over {
-				if rd.mentions {
-					runs = append(runs, gitRun{Unknown: true})
-				}
-				break
-			}
-			continue
-		}
-		seen := len(runs)
-		for _, r := range found {
-			if !r.Unknown && r.Dir != "" && !strings.Contains(r.Dir, manyFiles) && !slices.ContainsFunc(runs[:seen], r.same) {
-				runs = append(runs, r)
-			}
-		}
-		runs = append(runs[:seen:seen], once(runs[seen:])...)
+	return addGuesses(readOnce(command, cwd), command, cwd)
+}
+
+// readOnce is the first reading.
+func readOnce(command, cwd string) []gitRun {
+	rd := &reader{written: map[string]string{}, funcs: map[string]funcDef{}, aliases: map[string]string{}}
+	st := &shellState{cur: cwd, vars: map[string]string{}, exported: map[string]string{}, rd: rd}
+	runs, _ := rd.read(command, []*shellState{st}, 0)
+	if rd.over && rd.mentions {
+		runs = append(runs, gitRun{Unknown: true})
 	}
 	return runs
+}
+
+// addGuesses adds to the runs of the first reading the writes only the second
+// one finds.
+func addGuesses(runs []gitRun, command, cwd string) []gitRun {
+	rd := &reader{guess: true, written: map[string]string{}, funcs: map[string]funcDef{}, aliases: map[string]string{}}
+	st := &shellState{cur: cwd, vars: map[string]string{}, exported: map[string]string{}, rd: rd}
+	found, _ := rd.read(command, []*shellState{st}, 0)
+	out := slices.Clone(runs)
+	for _, r := range once(found) {
+		if r.Unknown || r.Dir == "" || strings.Contains(r.Dir, manyFiles) || !writes(r) || slices.ContainsFunc(runs, r.same) {
+			continue
+		}
+		r.Guess = true
+		out = append(out, r)
+	}
+	return out
 }
 
 // read reads a shell text from the states in: the git runs, and the states
@@ -1279,7 +1285,10 @@ func xargsOption(w []string) (placeholder string, n int) {
 // read like any text: past the reader's limits it is nil, and the reading over.
 func (rd *reader) fillIn(w []string, placeholder string, piped []string, text string) (out []string) {
 	all := strings.Join(piped, " ")
-	size, found := len(all)+len(text), false
+	size, found := len(all), false
+	if rd.guess {
+		size += len(text)
+	}
 	for _, a := range w {
 		n := strings.Count(a, placeholder)
 		found = found || n > 0
