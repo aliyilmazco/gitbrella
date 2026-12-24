@@ -284,9 +284,11 @@ their hooks. It reads the event the agent passes on stdin:
     folder its git commands run in (`cd DIR`, `pushd`, `git -C DIR`,
     `--git-dir`, `--work-tree`, `GIT_DIR`, `env -C`, `bash -c '…'`), the
     writing ones first, at most five; when a writing one does not fit, the
-    call goes through with a notice. Each folder is judged by what the call
-    does there: from a damaged session folder, `git -C ../sound commit` goes
-    on. A folder that is no repository, and a bare one, pass quietly.
+    call goes through with a notice. Folders guessed from arguments and
+    pipes are checked after these, five more at most. Each folder is judged
+    by what the call does there: from a damaged session folder,
+    `git -C ../sound commit` goes on. A folder that is no repository, and a
+    bare one, pass quietly.
   - *When the check cannot run.* Anything that keeps the check from running
     (including the 20-second `--timeout`, one deadline for the whole call)
     lets the call through with a notice; `--fail-open` does that where git
