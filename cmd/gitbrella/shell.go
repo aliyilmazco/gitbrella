@@ -873,6 +873,16 @@ var either = outcome{ok: true, fail: true}
 
 var varRe = regexp.MustCompile(`\$(\{([A-Za-z_][A-Za-z0-9_]*|[0-9]+|[@*])\}|[A-Za-z_][A-Za-z0-9_]*|[0-9@*])`)
 
+// hasVar reports, without the cost of varRe, whether it may match in w.
+func hasVar(w string) bool {
+	for i := 0; i+1 < len(w); i++ {
+		if c := w[i+1]; w[i] == '$' && (c == '{' || c == '_' || c == '@' || c == '*' || '0' <= c && c <= '9' || 'A' <= c && c <= 'Z' || 'a' <= c && c <= 'z') {
+			return true
+		}
+	}
+	return false
+}
+
 // movesArgsRe finds what changes a script's arguments while it runs.
 var movesArgsRe = regexp.MustCompile(`\b(shift|getopts)\b|\bset\s+(--|[^-+\s])`)
 
@@ -927,6 +937,9 @@ func (sh *shellState) words(t token) []string {
 func (sh *shellState) expand(w string) (string, bool) {
 	if !strings.Contains(w, "$") {
 		return w, true
+	}
+	if !hasVar(w) { // $? and the like
+		return w, false
 	}
 	known := true
 	out := varRe.ReplaceAllStringFunc(w, func(m string) string {
@@ -1720,7 +1733,7 @@ read:
 		if slices.Contains([]string{"command", "builtin", "exec"}, name) {
 			return sh.simple(rest, stdin, depth) // the shell's own: a cd behind them moves it
 		}
-		if filled == nil || sh.fill != fillPiped {
+		if filled == nil || sh.fill != fillPiped && !sh.rd.guess { // the second reading has the words
 			sub := sh.copyPtr() // another process
 			sub.cur = dir
 			if filled != nil {

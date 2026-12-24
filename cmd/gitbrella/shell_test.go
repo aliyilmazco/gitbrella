@@ -431,35 +431,37 @@ func TestReadShellFindsWritesUnderAGitDir(t *testing.T) {
 }
 
 // A reading that would go on too long stops, quickly, with an unknown run.
+// The hook bounds the two readings one by one, and so does this.
 func TestReadShellStopsInTime(t *testing.T) {
+	read := func(what, cmd string) []gitRun {
+		start := time.Now()
+		first := readOnce(cmd, "/w")
+		if d := time.Since(start); d > 3*time.Second {
+			t.Fatalf("%s: the first reading took %s", what, d)
+		}
+		start = time.Now()
+		runs := addGuesses(first, cmd, "/w")
+		if d := time.Since(start); d > 3*time.Second {
+			t.Fatalf("%s: the second reading took %s", what, d)
+		}
+		return runs
+	}
 	var vals []string
 	for i := 0; i < 60; i++ {
 		vals = append(vals, strconv.Itoa(i))
 	}
 	v := strings.Join(vals, " ")
 	cmd := "for a in " + v + "; do for b in " + v + "; do for c in " + v + "; do git -C $a/$b/$c status; done; done; done"
-	start := time.Now()
-	runs := readShell(cmd, "/w")
-	if d := time.Since(start); d > 3*time.Second {
-		t.Fatalf("took %s", d)
-	}
+	runs := read("nested loops", cmd)
 	// loops around nothing but compound commands count too
 	empty := "for a in " + v + "; do for b in " + v + "; do for c in " + v + "; do for d in " + v + "; do ( : ); done; done; done; done"
-	start = time.Now()
-	readShell(empty, "/w")
-	if d := time.Since(start); d > 3*time.Second {
-		t.Fatalf("loops around ( : ) took %s", d)
-	}
+	read("loops around ( : )", empty)
 	if len(runs) == 0 || !runs[len(runs)-1].Unknown || runs[len(runs)-1].Dir != "" {
 		t.Fatalf("no unknown run at the end: %d runs", len(runs))
 	}
 	// and xargs in xargs, each reading its command twice
 	nested := "echo a b | " + strings.Repeat("xargs -I{} ", 200) + "git add {}"
-	start = time.Now()
-	runs = readShell(nested, "/w")
-	if d := time.Since(start); d > 3*time.Second {
-		t.Fatalf("nested xargs took %s", d)
-	}
+	runs = read("nested xargs", nested)
 	if len(runs) == 0 {
 		t.Fatal("nested xargs: no run")
 	}
@@ -468,17 +470,9 @@ func TestReadShellStopsInTime(t *testing.T) {
 	for i := 0; i < 16; i++ {
 		chain += fmt.Sprintf("f%d() { f%d \"$@\" \"$@\" \"$@\" \"$@\"; }; ", i, i+1)
 	}
-	start = time.Now()
-	readShell(chain+"f0 a b", "/w")
-	if d := time.Since(start); d > 3*time.Second {
-		t.Fatalf("growing arguments took %s", d)
-	}
+	read("growing arguments", chain+"f0 a b")
 	long := "echo " + strings.Repeat("a ", 9000) + "| xargs -I{} rm " + strings.Repeat("{}", 9000)
-	start = time.Now()
-	readShell(long, "/w")
-	if d := time.Since(start); d > 3*time.Second {
-		t.Fatalf("many placeholders took %s", d)
-	}
+	read("many placeholders", long)
 }
 
 // git -C takes ~ as the home folder, then follows .. from there.
