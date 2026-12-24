@@ -88,6 +88,12 @@ jobs:
         with:
           go-version: "1.26.x"
           cache: false # a release starts from an empty module cache
+      # the cask is pushed last, after the signature is in the public log: an
+      # expired token must stop the release here instead
+      - name: check the tap token
+        run: gh api repos/aliyilmazco/homebrew-tap --silent
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           cosign-release: v3.1.3
