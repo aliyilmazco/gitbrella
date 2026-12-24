@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <code>brew install aliyilmazco/tap/gitbrella</code>
+</p>
+
+<p align="center">
   <a href="https://github.com/aliyilmazco/gitbrella/actions/workflows/ci.yml"><img src="https://github.com/aliyilmazco/gitbrella/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
   <a href="https://github.com/aliyilmazco/gitbrella/releases"><img src="https://img.shields.io/github/v/release/aliyilmazco/gitbrella" alt="release"></a>
   <a href="https://pkg.go.dev/github.com/aliyilmazco/gitbrella"><img src="https://pkg.go.dev/badge/github.com/aliyilmazco/gitbrella.svg" alt="Go Reference"></a>
@@ -66,6 +70,12 @@
 | `gitbrella hook --for claude\|codex` | يحمي استدعاءات الأدوات لدى وكيل الذكاء الاصطناعي |
 
 ## البدء السريع
+
+**التثبيت** عبر [Homebrew](https://github.com/aliyilmazco/homebrew-tap) على macOS أو Linux ([طرق أخرى](#install)):
+
+```sh
+brew install aliyilmazco/tap/gitbrella
+```
 
 **1. الفحص.** قراءة فقط، بلا تنزيل وبلا شبكة.
 
@@ -364,15 +374,21 @@ gitbrella undo --apply        # move it back
 
 يتطلب git 2.31 أو أحدث. يعمل على macOS وLinux، بمعماريتي amd64 وarm64، بلا cgo.
 
-```
+**Homebrew** (macOS, Linux)
+
+```sh
 brew install aliyilmazco/tap/gitbrella
 ```
 
-```
+توجد الأداة في [مستودع tap خاص بها](https://github.com/aliyilmazco/homebrew-tap) وليس في قائمة Homebrew الرئيسية، لذلك ثبّتها باسمها الكامل. ولتحديثها استخدم `brew upgrade gitbrella`.
+
+**Go**
+
+```sh
 go install github.com/aliyilmazco/gitbrella/cmd/gitbrella@latest
 ```
 
-أو نزّل أرشيفًا من صفحة الإصدارات (releases).
+أو نزّل أرشيفًا من [صفحة الإصدارات (releases)](https://github.com/aliyilmazco/gitbrella/releases/latest).
 
 ### التحقق من إصدار
 

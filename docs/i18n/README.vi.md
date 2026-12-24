@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <code>brew install aliyilmazco/tap/gitbrella</code>
+</p>
+
+<p align="center">
   <a href="https://github.com/aliyilmazco/gitbrella/actions/workflows/ci.yml"><img src="https://github.com/aliyilmazco/gitbrella/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
   <a href="https://github.com/aliyilmazco/gitbrella/releases"><img src="https://img.shields.io/github/v/release/aliyilmazco/gitbrella" alt="release"></a>
   <a href="https://pkg.go.dev/github.com/aliyilmazco/gitbrella"><img src="https://pkg.go.dev/badge/github.com/aliyilmazco/gitbrella.svg" alt="Go Reference"></a>
@@ -66,6 +70,12 @@ iCloud Drive, Dropbox, OneDrive, Google Drive và Syncthing đồng bộ từng 
 | `gitbrella hook --for claude\|codex` | canh giữ các lệnh gọi công cụ của tác nhân AI |
 
 ## Bắt đầu nhanh
+
+**Cài đặt** bằng [Homebrew](https://github.com/aliyilmazco/homebrew-tap) trên macOS hoặc Linux ([cách khác](#install)):
+
+```sh
+brew install aliyilmazco/tap/gitbrella
+```
 
 **1. Kiểm tra.** Chỉ đọc, không tải xuống, không dùng mạng.
 
@@ -364,15 +374,21 @@ Nếu đường dẫn hoàn toàn không phải kho, lý do được báo cáo k
 
 Cần git 2.31 trở lên. macOS và Linux, amd64 và arm64, không cgo.
 
-```
+**Homebrew** (macOS, Linux)
+
+```sh
 brew install aliyilmazco/tap/gitbrella
 ```
 
-```
+gitbrella nằm trong [tap riêng](https://github.com/aliyilmazco/homebrew-tap), không nằm trong danh sách chính của Homebrew, nên hãy cài bằng tên đầy đủ. `brew upgrade gitbrella` cập nhật lên bản mới.
+
+**Go**
+
+```sh
 go install github.com/aliyilmazco/gitbrella/cmd/gitbrella@latest
 ```
 
-hoặc tải một tệp nén từ trang releases.
+hoặc tải một tệp nén từ [trang releases](https://github.com/aliyilmazco/gitbrella/releases/latest).
 
 ### Xác minh bản phát hành
 

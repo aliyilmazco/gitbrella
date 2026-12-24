@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <code>brew install aliyilmazco/tap/gitbrella</code>
+</p>
+
+<p align="center">
   <a href="https://github.com/aliyilmazco/gitbrella/actions/workflows/ci.yml"><img src="https://github.com/aliyilmazco/gitbrella/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
   <a href="https://github.com/aliyilmazco/gitbrella/releases"><img src="https://img.shields.io/github/v/release/aliyilmazco/gitbrella" alt="release"></a>
   <a href="https://pkg.go.dev/github.com/aliyilmazco/gitbrella"><img src="https://pkg.go.dev/badge/github.com/aliyilmazco/gitbrella.svg" alt="Go Reference"></a>
@@ -66,6 +70,12 @@ iCloud Drive, Dropbox, OneDrive, Google Drive और Syncthing फ़ाइल�
 | `gitbrella hook --for claude\|codex` | AI एजेंट के टूल कॉल की सुरक्षा करता है |
 
 ## जल्दी शुरू करें
+
+**इंस्टॉल:** macOS या Linux पर [Homebrew](https://github.com/aliyilmazco/homebrew-tap) से ([दूसरे तरीके](#install)):
+
+```sh
+brew install aliyilmazco/tap/gitbrella
+```
 
 **1. जाँचें।** सिर्फ़ पढ़ना, कोई डाउनलोड नहीं, कोई नेटवर्क नहीं।
 
@@ -364,15 +374,21 @@ gitbrella undo --apply        # वापस ले आएँ
 
 git 2.31 या नया चाहिए। macOS और Linux, amd64 और arm64, cgo नहीं।
 
-```
+**Homebrew** (macOS, Linux)
+
+```sh
 brew install aliyilmazco/tap/gitbrella
 ```
 
-```
+gitbrella Homebrew की मुख्य सूची में नहीं, [अपने अलग tap](https://github.com/aliyilmazco/homebrew-tap) में है, इसलिए इसे पूरे नाम से इंस्टॉल करें। `brew upgrade gitbrella` इसे अपडेट करता है।
+
+**Go**
+
+```sh
 go install github.com/aliyilmazco/gitbrella/cmd/gitbrella@latest
 ```
 
-या releases पेज से कोई आर्काइव लें।
+या [releases पेज](https://github.com/aliyilmazco/gitbrella/releases/latest) से कोई आर्काइव लें।
 
 ### रिलीज़ सत्यापित करना
 

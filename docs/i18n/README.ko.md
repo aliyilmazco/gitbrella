@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <code>brew install aliyilmazco/tap/gitbrella</code>
+</p>
+
+<p align="center">
   <a href="https://github.com/aliyilmazco/gitbrella/actions/workflows/ci.yml"><img src="https://github.com/aliyilmazco/gitbrella/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
   <a href="https://github.com/aliyilmazco/gitbrella/releases"><img src="https://img.shields.io/github/v/release/aliyilmazco/gitbrella" alt="release"></a>
   <a href="https://pkg.go.dev/github.com/aliyilmazco/gitbrella"><img src="https://pkg.go.dev/badge/github.com/aliyilmazco/gitbrella.svg" alt="Go Reference"></a>
@@ -66,6 +70,12 @@ iCloud Drive, Dropbox, OneDrive, Google Drive, Syncthing은 파일을 하나씩 
 | `gitbrella hook --for claude\|codex` | AI 에이전트의 도구 호출 보호 |
 
 ## 빠른 시작
+
+**설치**: macOS나 Linux에서는 [Homebrew](https://github.com/aliyilmazco/homebrew-tap)를 사용합니다([다른 방법](#install)).
+
+```sh
+brew install aliyilmazco/tap/gitbrella
+```
 
 **1. 확인하기.** 읽기 전용이며, 다운로드도 네트워크도 사용하지 않습니다.
 
@@ -364,15 +374,21 @@ gitbrella undo --apply        # 되돌리기
 
 git 2.31 이상이 필요합니다. macOS와 Linux, amd64와 arm64를 지원하며 cgo를 쓰지 않습니다.
 
-```
+**Homebrew** (macOS, Linux)
+
+```sh
 brew install aliyilmazco/tap/gitbrella
 ```
 
-```
+gitbrella는 Homebrew 기본 목록이 아니라 [자체 tap](https://github.com/aliyilmazco/homebrew-tap)에 있으므로 전체 이름으로 설치하세요. `brew upgrade gitbrella`로 업데이트합니다.
+
+**Go**
+
+```sh
 go install github.com/aliyilmazco/gitbrella/cmd/gitbrella@latest
 ```
 
-또는 releases 페이지에서 아카이브를 받으세요.
+또는 [releases 페이지](https://github.com/aliyilmazco/gitbrella/releases/latest)에서 아카이브를 받으세요.
 
 ### 릴리스 검증
 

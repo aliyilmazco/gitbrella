@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <code>brew install aliyilmazco/tap/gitbrella</code>
+</p>
+
+<p align="center">
   <a href="https://github.com/aliyilmazco/gitbrella/actions/workflows/ci.yml"><img src="https://github.com/aliyilmazco/gitbrella/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
   <a href="https://github.com/aliyilmazco/gitbrella/releases"><img src="https://img.shields.io/github/v/release/aliyilmazco/gitbrella" alt="release"></a>
   <a href="https://pkg.go.dev/github.com/aliyilmazco/gitbrella"><img src="https://pkg.go.dev/badge/github.com/aliyilmazco/gitbrella.svg" alt="Go Reference"></a>
@@ -66,6 +70,12 @@ iCloud Drive、Dropbox、OneDrive、Google Drive、Syncthing はファイルを 
 | `gitbrella hook --for claude\|codex` | AI エージェントのツール呼び出しを守る |
 
 ## クイックスタート
+
+**インストール**：macOS または Linux では [Homebrew](https://github.com/aliyilmazco/homebrew-tap) を使います（[ほかの方法](#install)）。
+
+```sh
+brew install aliyilmazco/tap/gitbrella
+```
 
 **1. 確認する。** 読み取り専用で、ダウンロードもネットワーク通信もしません。
 
@@ -364,15 +374,21 @@ gitbrella undo --apply        # 元に戻す
 
 git 2.31 以降が必要です。macOS と Linux、amd64 と arm64 に対応し、cgo は使いません。
 
-```
+**Homebrew** (macOS, Linux)
+
+```sh
 brew install aliyilmazco/tap/gitbrella
 ```
 
-```
+gitbrella は Homebrew の公式リストではなく[専用の tap](https://github.com/aliyilmazco/homebrew-tap) にあるため、完全な名前でインストールしてください。`brew upgrade gitbrella` で更新できます。
+
+**Go**
+
+```sh
 go install github.com/aliyilmazco/gitbrella/cmd/gitbrella@latest
 ```
 
-または、releases ページからアーカイブを入手してください。
+または、[releases ページ](https://github.com/aliyilmazco/gitbrella/releases/latest)からアーカイブを入手してください。
 
 ### リリースの検証
 

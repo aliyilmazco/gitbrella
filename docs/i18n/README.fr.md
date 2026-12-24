@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <code>brew install aliyilmazco/tap/gitbrella</code>
+</p>
+
+<p align="center">
   <a href="https://github.com/aliyilmazco/gitbrella/actions/workflows/ci.yml"><img src="https://github.com/aliyilmazco/gitbrella/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
   <a href="https://github.com/aliyilmazco/gitbrella/releases"><img src="https://img.shields.io/github/v/release/aliyilmazco/gitbrella" alt="release"></a>
   <a href="https://pkg.go.dev/github.com/aliyilmazco/gitbrella"><img src="https://pkg.go.dev/badge/github.com/aliyilmazco/gitbrella.svg" alt="Go Reference"></a>
@@ -66,6 +70,12 @@ iCloud Drive, Dropbox, OneDrive, Google Drive et Syncthing synchronisent les fic
 | `gitbrella hook --for claude\|codex` | protège les appels d'outils des agents IA |
 
 ## Démarrage rapide
+
+**Installation** avec [Homebrew](https://github.com/aliyilmazco/homebrew-tap) sur macOS ou Linux ([autres méthodes](#install)) :
+
+```sh
+brew install aliyilmazco/tap/gitbrella
+```
 
 **1. Regardez.** Lecture seule, aucun téléchargement, aucun réseau :
 
@@ -364,15 +374,21 @@ Quand le chemin n'est pas du tout un dépôt, il dit pourquoi si la cause est su
 
 Nécessite git 2.31 ou plus récent. macOS et Linux, amd64 et arm64, sans cgo.
 
-```
+**Homebrew** (macOS, Linux)
+
+```sh
 brew install aliyilmazco/tap/gitbrella
 ```
 
-```
+gitbrella se trouve dans [son propre tap](https://github.com/aliyilmazco/homebrew-tap), pas dans la liste principale de Homebrew : installez-le donc avec son nom complet. `brew upgrade gitbrella` le met à jour.
+
+**Go**
+
+```sh
 go install github.com/aliyilmazco/gitbrella/cmd/gitbrella@latest
 ```
 
-ou prenez une archive sur la page des releases.
+ou prenez une archive sur la [page des releases](https://github.com/aliyilmazco/gitbrella/releases/latest).
 
 ### Vérifier une version
 

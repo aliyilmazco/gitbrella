@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <code>brew install aliyilmazco/tap/gitbrella</code>
+</p>
+
+<p align="center">
   <a href="https://github.com/aliyilmazco/gitbrella/actions/workflows/ci.yml"><img src="https://github.com/aliyilmazco/gitbrella/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
   <a href="https://github.com/aliyilmazco/gitbrella/releases"><img src="https://img.shields.io/github/v/release/aliyilmazco/gitbrella" alt="release"></a>
   <a href="https://pkg.go.dev/github.com/aliyilmazco/gitbrella"><img src="https://pkg.go.dev/badge/github.com/aliyilmazco/gitbrella.svg" alt="Go Reference"></a>
@@ -66,6 +70,12 @@ iCloud Drive、Dropbox、OneDrive、Google Drive 和 Syncthing 是逐一檔案�
 | `gitbrella hook --for claude\|codex` | 守護 AI 代理的工具呼叫 |
 
 ## 快速開始
+
+**安裝**：在 macOS 或 Linux 上使用 [Homebrew](https://github.com/aliyilmazco/homebrew-tap)（[其他方式](#install)）：
+
+```sh
+brew install aliyilmazco/tap/gitbrella
+```
 
 **1. 檢查。** 唯讀，不下載，不連網：
 
@@ -364,15 +374,21 @@ gitbrella undo --apply        # 移回去
 
 需要 git 2.31 或更新版本。支援 macOS 與 Linux，amd64 與 arm64，不使用 cgo。
 
-```
+**Homebrew** (macOS, Linux)
+
+```sh
 brew install aliyilmazco/tap/gitbrella
 ```
 
-```
+gitbrella 在[自己的 tap](https://github.com/aliyilmazco/homebrew-tap) 裡，不在 Homebrew 的主清單中，所以要用完整名稱安裝。`brew upgrade gitbrella` 可以更新它。
+
+**Go**
+
+```sh
 go install github.com/aliyilmazco/gitbrella/cmd/gitbrella@latest
 ```
 
-或從 releases 頁面下載壓縮檔。
+或從 [releases 頁面](https://github.com/aliyilmazco/gitbrella/releases/latest)下載壓縮檔。
 
 ### 驗證發行版本
 

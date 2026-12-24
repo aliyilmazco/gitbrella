@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <code>brew install aliyilmazco/tap/gitbrella</code>
+</p>
+
+<p align="center">
   <a href="https://github.com/aliyilmazco/gitbrella/actions/workflows/ci.yml"><img src="https://github.com/aliyilmazco/gitbrella/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
   <a href="https://github.com/aliyilmazco/gitbrella/releases"><img src="https://img.shields.io/github/v/release/aliyilmazco/gitbrella" alt="release"></a>
   <a href="https://pkg.go.dev/github.com/aliyilmazco/gitbrella"><img src="https://pkg.go.dev/badge/github.com/aliyilmazco/gitbrella.svg" alt="Go Reference"></a>
@@ -66,6 +70,12 @@ iCloud Drive, Dropbox, OneDrive, Google Drive, dan Syncthing menyinkronkan file 
 | `gitbrella hook --for claude\|codex` | menjaga pemanggilan alat oleh agen AI |
 
 ## Mulai cepat
+
+**Instalasi** dengan [Homebrew](https://github.com/aliyilmazco/homebrew-tap) di macOS atau Linux ([cara lain](#install)):
+
+```sh
+brew install aliyilmazco/tap/gitbrella
+```
 
 **1. Periksa.** Hanya baca, tanpa unduhan, tanpa jaringan.
 
@@ -364,15 +374,21 @@ Jika path sama sekali bukan repositori, alasannya dilaporkan bila penyebabnya ad
 
 Membutuhkan git 2.31 atau lebih baru. macOS dan Linux, amd64 dan arm64, tanpa cgo.
 
-```
+**Homebrew** (macOS, Linux)
+
+```sh
 brew install aliyilmazco/tap/gitbrella
 ```
 
-```
+gitbrella ada di [tap-nya sendiri](https://github.com/aliyilmazco/homebrew-tap), bukan di daftar utama Homebrew, jadi pasang dengan nama lengkapnya. `brew upgrade gitbrella` memperbaruinya.
+
+**Go**
+
+```sh
 go install github.com/aliyilmazco/gitbrella/cmd/gitbrella@latest
 ```
 
-atau unduh arsip dari halaman releases.
+atau unduh arsip dari [halaman releases](https://github.com/aliyilmazco/gitbrella/releases/latest).
 
 ### Memverifikasi rilis
 

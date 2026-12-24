@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <code>brew install aliyilmazco/tap/gitbrella</code>
+</p>
+
+<p align="center">
   <a href="https://github.com/aliyilmazco/gitbrella/actions/workflows/ci.yml"><img src="https://github.com/aliyilmazco/gitbrella/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
   <a href="https://github.com/aliyilmazco/gitbrella/releases"><img src="https://img.shields.io/github/v/release/aliyilmazco/gitbrella" alt="release"></a>
   <a href="https://pkg.go.dev/github.com/aliyilmazco/gitbrella"><img src="https://pkg.go.dev/badge/github.com/aliyilmazco/gitbrella.svg" alt="Go Reference"></a>
@@ -66,6 +70,12 @@ iCloud Drive, Dropbox, OneDrive, Google Drive ve Syncthing dosyaları tek tek se
 | `gitbrella hook --for claude\|codex` | yapay zekâ ajanlarının araç çağrılarını korur |
 
 ## Hızlı başlangıç
+
+**Kurulum:** macOS veya Linux'ta [Homebrew](https://github.com/aliyilmazco/homebrew-tap) ile ([diğer yollar](#install)):
+
+```sh
+brew install aliyilmazco/tap/gitbrella
+```
 
 **1. Bakın.** Salt okunur; indirme yok, ağ yok:
 
@@ -364,15 +374,21 @@ Yol hiç depo değilse, neden diskteyse nedenini söyler: yeniden adlandırılm�
 
 git 2.31 veya daha yenisini gerektirir. macOS ve Linux, amd64 ve arm64, cgo yok.
 
-```
+**Homebrew** (macOS, Linux)
+
+```sh
 brew install aliyilmazco/tap/gitbrella
 ```
 
-```
+gitbrella, Homebrew'un ana listesinde değil, [kendi tap'indedir](https://github.com/aliyilmazco/homebrew-tap); bu yüzden tam adıyla kurulur. `brew upgrade gitbrella` onu günceller.
+
+**Go**
+
+```sh
 go install github.com/aliyilmazco/gitbrella/cmd/gitbrella@latest
 ```
 
-ya da releases sayfasından bir arşiv indirin.
+ya da [releases sayfasından](https://github.com/aliyilmazco/gitbrella/releases/latest) bir arşiv indirin.
 
 ### Bir sürümü doğrulama
 

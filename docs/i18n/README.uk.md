@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <code>brew install aliyilmazco/tap/gitbrella</code>
+</p>
+
+<p align="center">
   <a href="https://github.com/aliyilmazco/gitbrella/actions/workflows/ci.yml"><img src="https://github.com/aliyilmazco/gitbrella/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
   <a href="https://github.com/aliyilmazco/gitbrella/releases"><img src="https://img.shields.io/github/v/release/aliyilmazco/gitbrella" alt="release"></a>
   <a href="https://pkg.go.dev/github.com/aliyilmazco/gitbrella"><img src="https://pkg.go.dev/badge/github.com/aliyilmazco/gitbrella.svg" alt="Go Reference"></a>
@@ -66,6 +70,12 @@ iCloud Drive, Dropbox, OneDrive, Google Drive і Syncthing синхронізу�
 | `gitbrella hook --for claude\|codex` | захищає виклики інструментів ШІ-агента |
 
 ## Швидкий старт
+
+**Встановлення** через [Homebrew](https://github.com/aliyilmazco/homebrew-tap) на macOS або Linux ([інші способи](#install)):
+
+```sh
+brew install aliyilmazco/tap/gitbrella
+```
 
 **1. Перевірити.** Лише читання, без завантажень і без мережі.
 
@@ -364,15 +374,21 @@ gitbrella undo --apply        # повернути назад
 
 Потрібен git 2.31 або новіший. macOS і Linux, amd64 і arm64, без cgo.
 
-```
+**Homebrew** (macOS, Linux)
+
+```sh
 brew install aliyilmazco/tap/gitbrella
 ```
 
-```
+gitbrella міститься у [власному tap](https://github.com/aliyilmazco/homebrew-tap), а не в основному списку Homebrew, тому вказуйте повну назву. `brew upgrade gitbrella` оновлює програму.
+
+**Go**
+
+```sh
 go install github.com/aliyilmazco/gitbrella/cmd/gitbrella@latest
 ```
 
-або завантажте архів зі сторінки releases.
+або завантажте архів зі [сторінки releases](https://github.com/aliyilmazco/gitbrella/releases/latest).
 
 ### Перевірка релізу
 
