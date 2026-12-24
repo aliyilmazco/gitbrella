@@ -203,10 +203,36 @@ func TestReadShell(t *testing.T) {
 		"cp -t .git/hooks pre-commit":                           "/w:>git",
 		"cp --target-directory=.git/hooks pre-commit":           "/w:>git",
 		// GNU xargs -i takes no separate argument: the git after it runs
-		"xargs -i git commit":           "/w:commit",
-		"xargs -i{} git -C {} commit":   ":commit",
-		"stdbuf -i 0 git -C dmg commit": "/w/dmg:commit",
-		"git --work-tree ../ok commit":  "/w:commit /ok:commit",
+		"xargs -i git commit":         "/w:commit",
+		"xargs -i{} git -C {} commit": ":commit",
+		// nor does --replace; BSD's -J and options written in one word
+		"xargs --replace git commit":             "/w:commit",
+		"xargs --replace={} git -C {} commit":    ":commit",
+		"ls | xargs -J % git add %":              "/w:add",
+		"ls | xargs -0I {} git -C {} commit":     ":commit",
+		"xargs -0n1 git commit":                  "/w:commit",
+		"xargs -0n 1 git commit":                 "/w:commit",
+		"xargs --max-chars 100 git commit":       "/w:commit",
+		"xargs --max-args=1 -r git commit":       "/w:commit",
+		"xargs -I{} echo git commit":             "",
+		"xargs -i -n 1 git status":               "/w:status",
+		"ls | xargs -I{} sh -c 'git add \"{}\"'": "/w:add",
+		// the words piped in stand where the placeholder is
+		"find .git -name '*.lock' | xargs -I{} rm {}":            "/w:>git",
+		"find .git -name '*.lock' | xargs -I {} rm -f {}":        "/w:>git",
+		"find .git -name '* 2' -print0 | xargs -0 -i{} rm -f {}": "/w:>git",
+		"find .git -name '* 2' | xargs -i mv {} /tmp/x":          "/w:>git",
+		"find .git -name '* 2' | xargs --replace=F rm F":         "/w:>git",
+		"find .git -name '* 2' | xargs -J % mv % /tmp/x":         "/w:>git",
+		"find .git -name '* 2' | xargs -I{} sh -c 'rm \"{}\"'":   "/w:>git",
+		"echo .git/a .git/b | xargs -I{} rm {}":                  "/w:>git",
+		"ls dmg | xargs -I{} rm dmg/.git/{}":                     ":>git /w/dmg:>git",
+		"find .git -name '* 2' | xargs -J % rm":                  "/w:>git",
+		"find .git -name '* 2' | xargs -I{} cat {}":              "",
+		"find . -name '*.log' | xargs -I{} rm {}":                "",
+		"ls | xargs -I{} mv {} old/{}":                           "",
+		"stdbuf -i 0 git -C dmg commit":                          "/w/dmg:commit",
+		"git --work-tree ../ok commit":                           "/w:commit /ok:commit",
 		// keywords out of place, arithmetic for: read on
 		"then git commit":                          "/w:commit",
 		"done; git -C dmg commit":                  "/w/dmg:commit",
@@ -356,6 +382,22 @@ func TestReadShellStopsInTime(t *testing.T) {
 	}
 	if len(runs) == 0 || !runs[len(runs)-1].Unknown || runs[len(runs)-1].Dir != "" {
 		t.Fatalf("no unknown run at the end: %d runs", len(runs))
+	}
+	// and xargs in xargs, each reading its command twice
+	nested := "echo a b | " + strings.Repeat("xargs -I{} ", 200) + "git add {}"
+	start = time.Now()
+	runs = readShell(nested, "/w")
+	if d := time.Since(start); d > 3*time.Second {
+		t.Fatalf("nested xargs took %s", d)
+	}
+	if len(runs) == 0 {
+		t.Fatal("nested xargs: no run")
+	}
+	long := "echo " + strings.Repeat("a ", 9000) + "| xargs -I{} rm " + strings.Repeat("{}", 9000)
+	start = time.Now()
+	readShell(long, "/w")
+	if d := time.Since(start); d > 3*time.Second {
+		t.Fatalf("many placeholders took %s", d)
 	}
 }
 

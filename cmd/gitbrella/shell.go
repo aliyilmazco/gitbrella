@@ -707,7 +707,19 @@ type shellState struct {
 	vars      map[string]string // shell variables set
 	exported  map[string]string // and those exported, which git sees
 	rd        *reader
+	fill      fillMode // how an xargs around it has its placeholder read
 }
+
+// fillMode is what stands where xargs puts the words piped in. An xargs reads
+// its command both ways; one inside it only the way it is being read, or each
+// more would double the reading.
+type fillMode int
+
+const (
+	fillBoth    fillMode = iota
+	fillUnknown          // "$?": git's folder is not known
+	fillPiped            // the words: only a write into .git counts
+)
 
 func (sh *shellState) copy() shellState {
 	c := *sh
@@ -1082,12 +1094,91 @@ var wrapperOpts = map[string][]string{
 	"nice":       {"-n", "--adjustment"},
 	"ionice":     {"-c", "-n", "-p", "--class", "--classdata"},
 	"stdbuf":     {"-i", "-o", "-e"},
-	"xargs":      {"-I", "-n", "-P", "-L", "-d", "-E", "-s", "-a", "--replace", "--max-args", "--max-procs", "--delimiter", "--arg-file"},
+	"xargs":      {}, // read by xargsOption
 	"caffeinate": {"-t", "-w"},
 	"nohup":      {},
 	"command":    {},
 	"builtin":    {},
 	"exec":       {"-a"},
+}
+
+// xargsOption reads the xargs option w begins with, GNU's or BSD's: the
+// string the piped-in words replace in the command, if it names one, and how
+// many words the option takes.
+func xargsOption(w []string) (placeholder string, n int) {
+	a := w[0]
+	if strings.HasPrefix(a, "--") {
+		k, v, attached := strings.Cut(a, "=")
+		switch {
+		case k == "--replace" && v != "":
+			return v, 1
+		case k == "--replace": // its value is only ever attached
+			return "{}", 1
+		case !attached && slices.Contains([]string{"--arg-file", "--delimiter", "--max-args", "--max-chars", "--max-procs", "--process-slot-var"}, k):
+			return "", 2
+		}
+		return "", 1
+	}
+	for i := 1; i < len(a); i++ { // -0I{}: options in one word, the last with its value
+		v := a[i+1:]
+		switch a[i] {
+		case 'I', 'J': // BSD's -J puts all the words where its string is
+			if v == "" && len(w) > 1 {
+				return w[1], 2
+			}
+			return v, 1
+		case 'i': // GNU: the value attached, {} without one
+			if v == "" {
+				v = "{}"
+			}
+			return v, 1
+		case 'e', 'l': // GNU: the value attached or none
+			return "", 1
+		case 'n', 'P', 'L', 'd', 'E', 's', 'a', 'R', 'S':
+			if v == "" {
+				return "", 2
+			}
+			return "", 1
+		}
+	}
+	return "", 1
+}
+
+// fillIn puts the words piped into xargs where its placeholder is: a word of
+// its own for each, all of them in one where that word is itself a command.
+// They come last where no word has it, as BSD's -J puts them. The result is
+// read like any text: past the reader's limits it is nil, and the reading over.
+func (rd *reader) fillIn(w []string, placeholder string, piped []string) (out []string) {
+	all := strings.Join(piped, " ")
+	size, found := len(all), false
+	for _, a := range w {
+		n := strings.Count(a, placeholder)
+		found = found || n > 0
+		size += len(a) + n*len(all)
+		if n > 0 && !strings.ContainsAny(a, " \t\n") {
+			size += len(a) * len(piped)
+		}
+	}
+	if rd.steps += 1 + size/4096; size > maxShellLen || rd.steps > maxSteps {
+		rd.over = true
+		return nil
+	}
+	if !found {
+		return append(slices.Clone(w), piped...)
+	}
+	for _, a := range w {
+		switch {
+		case !strings.Contains(a, placeholder):
+			out = append(out, a)
+		case strings.ContainsAny(a, " \t\n"):
+			out = append(out, strings.ReplaceAll(a, placeholder, all))
+		default:
+			for _, p := range piped {
+				out = append(out, strings.ReplaceAll(a, placeholder, p))
+			}
+		}
+	}
+	return out
 }
 
 // simple reads a command with its variables expanded where known.
@@ -1389,10 +1480,15 @@ read:
 				i += 2
 				continue
 			}
-			if k, v, ok := strings.Cut(a, "="); ok && slices.Contains(opts, k) {
-				if k == "--replace" {
-					placeholder = v
+			if name == "xargs" {
+				p, n := xargsOption(w[i:])
+				if p != "" {
+					placeholder = p
 				}
+				i += n
+				continue
+			}
+			if k, v, ok := strings.Cut(a, "="); ok && slices.Contains(opts, k) {
 				if k == "--chdir" && name == "sudo" {
 					dir = resolve(sh.cur, v)
 				}
@@ -1400,20 +1496,7 @@ read:
 				continue
 			}
 			if slices.Contains(opts, a) {
-				if a == "-I" && name == "xargs" && i+1 < len(w) {
-					placeholder = w[i+1]
-				}
-				i += 2
-				continue
-			}
-			switch {
-			case name != "xargs":
-			case strings.HasPrefix(a, "-I") && len(a) > 2: // -I{}
-				placeholder = a[2:]
-			case a == "-i": // GNU: -i alone means -I {}
-				placeholder = "{}"
-			case strings.HasPrefix(a, "-i"): // -iSTR: the string attached
-				placeholder = a[2:]
+				i++
 			}
 			i++
 		}
@@ -1424,24 +1507,50 @@ read:
 			return nil, writes, either
 		}
 		rest := slices.Clone(w[i:])
-		if placeholder != "" {
-			for j := range rest {
-				rest[j] = strings.ReplaceAll(rest[j], placeholder, "$?")
-			}
-		} else if name == "xargs" { // the words piped in are its command's last arguments
+		var filled []string
+		if name == "xargs" {
+			var piped []string
 			for _, in := range stdin {
 				if in != unreadable {
-					rest = append(rest, strings.Fields(in)...)
+					piped = append(piped, strings.Fields(in)...)
+				}
+			}
+			switch {
+			case placeholder == "": // the words piped in are its command's last arguments
+				rest = append(rest, piped...)
+			case len(piped) > 0:
+				filled = sh.rd.fillIn(rest, placeholder, piped)
+			}
+			if placeholder != "" {
+				for j := range rest {
+					rest[j] = strings.ReplaceAll(rest[j], placeholder, "$?")
 				}
 			}
 		}
 		if slices.Contains([]string{"command", "builtin", "exec"}, name) {
 			return sh.simple(rest, stdin, depth) // the shell's own: a cd behind them moves it
 		}
-		sub := sh.copyPtr() // another process
-		sub.cur = dir
-		r, _, _ := sub.simple(rest, stdin, depth)
-		return r, writes, either
+		if filled == nil || sh.fill != fillPiped {
+			sub := sh.copyPtr() // another process
+			sub.cur = dir
+			if filled != nil {
+				sub.fill = fillUnknown
+			}
+			runs, _, _ = sub.simple(rest, stdin, depth)
+		}
+		if filled != nil && sh.fill != fillUnknown {
+			// the words may stand for others (find's do), so git's folder
+			// stays unknown above; here they only tell a write into .git
+			sub := sh.copyPtr()
+			sub.fill = fillPiped
+			f, _, _ := sub.simple(filled, stdin, depth)
+			for _, x := range f {
+				if x.IntoGit && !slices.ContainsFunc(runs, func(y gitRun) bool { return y.IntoGit && y.Dir == x.Dir }) {
+					runs = append(runs, x)
+				}
+			}
+		}
+		return runs, writes, either
 	}
 	if name == "git" {
 		return parseGit(w[1:], sh.cur, env), writes, either
