@@ -1,8 +1,10 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -169,7 +171,7 @@ func TestReadShell(t *testing.T) {
 		"case a in a) cd dmg;;& b) git commit -am x;; esac":                                                  "/w/dmg:commit /w:commit",
 		"f() { cd dmg; }; f; git commit -am x":                                                               "/w/dmg:commit",
 		"f() { f; }; f":                                                                                      "/w:?",
-		"g() { git -C \"$1\" commit; }; g dmg":                                                               "/w/dmg:commit",
+		"g() { git -C \"$1\" commit; }; g dmg":                                                               ":commit /w/dmg:commit",
 		"echo hi | exit; git -C dmg commit -am x":                                                            "/w/dmg:commit",
 		"return; git -C dmg commit -am x":                                                                    "/w/dmg:commit",
 		"echo x | cd dmg; git commit":                                                                        "/w/dmg:commit /w:commit",
@@ -241,7 +243,7 @@ func TestReadShell(t *testing.T) {
 		"sh -c 'cat \"$1\"' _ .git/HEAD":                                              "",
 		"sh -c '\"$@\"' _ git commit":                                                 "/w:commit",
 		"f() { rm \"$1\"; }; f .git/index.lock":                                       "/w:>git",
-		"f() { git \"$@\"; }; f status; f commit -m x":                                "/w:status /w:commit",
+		"f() { git \"$@\"; }; f status; f commit -m x":                                "/w:$@ /w:$@ /w:status /w:commit",
 		"f() { git -C \"$1\" commit; shift; }; f ok dmg":                              ":commit",
 		"sh -c 'while [ $# -gt 0 ]; do git -C \"$1\" commit; shift; done' _ ok dmg":   ":commit",
 		// a filter between, a read, a substitution, a glob
@@ -291,6 +293,30 @@ func TestReadShell(t *testing.T) {
 		if s := strings.Join(got, " "); s != want {
 			t.Errorf("%q:\n got %q\nwant %q", cmd, s, want)
 		}
+	}
+}
+
+// What the second reading guesses only adds: a folder or a subcommand the
+// first cannot tell stays so.
+func TestReadShellGuessesOnlyAdd(t *testing.T) {
+	for _, cmd := range []string{
+		"find .. -maxdepth 1 -type d | xargs -n1 sh -c 'cd \"$1\" && git pull' _",
+		"find .. -maxdepth 1 -type d | xargs sh -c 'for d in \"$@\"; do git -C \"$d\" commit -m x; done' _",
+		"ls .. | xargs -n1 sh -c 'cd \"../$1\" && git commit -m x' _",
+		"echo ../ok ../dmg | xargs -n1 sh -c 'git -C \"$0\" commit -m x'",
+		"dirs='../ok .'; f() { for r in \"$@\"; do git -C \"$r\" commit -m x; done; }; f $dirs",
+		"printf '%s\n' ../ok/.git ../dmg/.git | while read g; do git -C \"$g/..\" commit -m x; done",
+		"for g in $(ls -d ../ok/.git .git); do git --git-dir=$g commit -m x; done",
+		"sh -c \"git -C \\\"$1\\\" commit -m x\" _ ../ok",
+		"f() { set -e -- .; git -C \"$1\" commit; }; f ../ok",
+	} {
+		if !slices.ContainsFunc(readShell(cmd, "/w"), func(r gitRun) bool { return r.Dir == "" && writes(r) }) {
+			t.Errorf("%q: no write in a folder the reading cannot tell", cmd)
+		}
+	}
+	two := readShell("printf 'git -C ok commit\ngit -C dmg commit\n' | xargs -0I{} sh -c {}", "/w")
+	if !slices.ContainsFunc(two, func(r gitRun) bool { return r.Dir == "/w/dmg" }) {
+		t.Errorf("two commands piped in: %v", two)
 	}
 }
 
@@ -428,6 +454,16 @@ func TestReadShellStopsInTime(t *testing.T) {
 	}
 	if len(runs) == 0 {
 		t.Fatal("nested xargs: no run")
+	}
+	// functions that each pass their arguments on four times over
+	chain := ""
+	for i := 0; i < 16; i++ {
+		chain += fmt.Sprintf("f%d() { f%d \"$@\" \"$@\" \"$@\" \"$@\"; }; ", i, i+1)
+	}
+	start = time.Now()
+	readShell(chain+"f0 a b", "/w")
+	if d := time.Since(start); d > 3*time.Second {
+		t.Fatalf("growing arguments took %s", d)
 	}
 	long := "echo " + strings.Repeat("a ", 9000) + "| xargs -I{} rm " + strings.Repeat("{}", 9000)
 	start = time.Now()

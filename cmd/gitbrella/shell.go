@@ -36,6 +36,11 @@ type gitRun struct {
 	IntoGit bool     // another program writes inside Dir's git directory
 }
 
+// same reports whether o is a run of the same command in the same folder.
+func (r gitRun) same(o gitRun) bool {
+	return r.Dir == o.Dir && r.Unknown == o.Unknown && r.IntoGit == o.IntoGit && slices.Equal(r.Args, o.Args)
+}
+
 const (
 	tWord  = iota
 	tSep   // ; ;; && || & newline, in text
@@ -72,6 +77,7 @@ const (
 	maxSteps  = 5000 // commands one reading reads, scripts and loops included
 	maxStates = 8    // ways the shell may be at one command
 	maxValues = 64   // values of a for loop read one by one
+	maxGuess  = 4 << 20
 )
 
 // unreadable stands, in what a command writes to a pipe, for a file the
@@ -104,6 +110,8 @@ var interpreters = []string{"python", "python3", "perl", "ruby", "node", "osascr
 
 // reader is one reading of a shell command and the scripts it runs.
 type reader struct {
+	guess    bool               // the second reading: see readShell
+	guessed  int                // bytes of arguments put in where they are used
 	steps    int                // commands read
 	over     bool               // past maxSteps: the rest is not read
 	mentions bool               // a text read mentions git or .git
@@ -127,12 +135,34 @@ type funcDef struct {
 // GIT_WORK_TREE, env -C, variables and for lists the command sets, and the
 // scripts a shell is given (-c, eval, source, a file, a heredoc, a pipe). A
 // quote left open makes the whole command one unknown run if it mentions git.
+//
+// It is read twice. The second reading guesses what the first leaves unknown:
+// arguments, and the paths a pipe or a substitution brings. A guess may be
+// wrong, or one of many, so it only adds runs: what the first reading finds
+// stands, a folder it cannot tell included.
 func readShell(command, cwd string) []gitRun {
-	rd := &reader{written: map[string]string{}, funcs: map[string]funcDef{}, aliases: map[string]string{}}
-	st := &shellState{cur: cwd, vars: map[string]string{}, exported: map[string]string{}, rd: rd}
-	runs, _ := rd.read(command, []*shellState{st}, 0)
-	if rd.over && rd.mentions {
-		runs = append(runs, gitRun{Unknown: true})
+	var runs []gitRun
+	for _, guess := range []bool{false, true} {
+		rd := &reader{guess: guess, written: map[string]string{}, funcs: map[string]funcDef{}, aliases: map[string]string{}}
+		st := &shellState{cur: cwd, vars: map[string]string{}, exported: map[string]string{}, rd: rd}
+		found, _ := rd.read(command, []*shellState{st}, 0)
+		if !guess {
+			runs = found
+			if rd.over {
+				if rd.mentions {
+					runs = append(runs, gitRun{Unknown: true})
+				}
+				break
+			}
+			continue
+		}
+		seen := len(runs)
+		for _, r := range found {
+			if !r.Unknown && r.Dir != "" && !strings.Contains(r.Dir, manyFiles) && !slices.ContainsFunc(runs[:seen], r.same) {
+				runs = append(runs, r)
+			}
+		}
+		runs = append(runs[:seen:seen], once(runs[seen:])...)
 	}
 	return runs
 }
@@ -412,7 +442,7 @@ func (p *parser) simple(in []*shellState, piped []string) (ok, fail []*shellStat
 						body = append(body, t.text)
 					}
 					old := st.args
-					st.args = positional(strings.Join(body, " "), append([]string{name}, rest...))
+					st.args = p.rd.positional(strings.Join(body, " "), append([]string{name}, rest...))
 					s, f, _ := sub.command([]*shellState{st}, piped)
 					for _, x := range slices.Concat(s, f) {
 						x.args = old
@@ -840,25 +870,38 @@ var varRe = regexp.MustCompile(`\$(\{([A-Za-z_][A-Za-z0-9_]*|[0-9]+|[@*])\}|[A-Z
 // movesArgsRe finds what changes a script's arguments while it runs.
 var movesArgsRe = regexp.MustCompile(`\b(shift|getopts)\b|\bset\s+(--|[^-+\s])`)
 
-// positional is $0, $1 and on for a script or function; none if it moves them.
-func positional(body string, args []string) []string {
-	if movesArgsRe.MatchString(body) {
+// positional is $0, $1 and on for a script or function; none if it moves
+// them, or they are too long to follow.
+func (rd *reader) positional(body string, args []string) []string {
+	if !rd.guess || movesArgsRe.MatchString(body) || !rd.spend(args) {
 		return nil
 	}
 	return args
+}
+
+// spend counts arguments put in where they are used: each "$@" of a function
+// that passes its own on makes the list longer. It is false past the limit.
+func (rd *reader) spend(args []string) bool {
+	for _, a := range args {
+		rd.guessed += len(a) + 16
+	}
+	if rd.guessed > maxGuess {
+		rd.over = true
+	}
+	return !rd.over
 }
 
 // arg is the value of $1, $@ and the like; ok is false when the reading does
 // not know it, or there is no such argument.
 func (sh *shellState) arg(name string) (v string, ok bool) {
 	if name == "@" || name == "*" {
-		if len(sh.args) < 2 {
+		if len(sh.args) < 2 || !sh.rd.spend(sh.args) {
 			return "", false
 		}
 		return strings.Join(sh.args[1:], " "), true
 	}
 	n, err := strconv.Atoi(name)
-	if err != nil || n >= len(sh.args) {
+	if err != nil || n >= len(sh.args) || !sh.rd.spend(sh.args[n:n+1]) {
 		return "", false
 	}
 	return sh.args[n], true
@@ -867,7 +910,7 @@ func (sh *shellState) arg(name string) (v string, ok bool) {
 // words is the word t, substituted: more than one where it is $@.
 func (sh *shellState) words(t token) []string {
 	w := sh.substitute(t)
-	if slices.Contains([]string{"$@", "$*", "${@}", "${*}"}, w) && len(sh.args) > 1 {
+	if slices.Contains([]string{"$@", "$*", "${@}", "${*}"}, w) && len(sh.args) > 1 && sh.rd.spend(sh.args) {
 		return sh.args[1:]
 	}
 	return []string{w}
@@ -917,7 +960,7 @@ func (sh *shellState) values(toks []token, listed bool) []string {
 				out = append(out, "$?")
 			case !t.quoted && strings.ContainsAny(x, "*?["):
 				out = append(out, "$?")
-				if gitPathRe.MatchString(x) { // .git/*.lock: files in there, whatever they are
+				if sh.rd.guess && gitPathRe.MatchString(x) { // .git/*.lock: files in there, whatever they are
 					out = append(out, x)
 				}
 			case t.quoted:
@@ -1154,7 +1197,7 @@ func (sh *shellState) runScript(p string, args []string, depth int, here bool) [
 	}
 	sh.rd.scripts = append(sh.rd.scripts, path)
 	defer func() { sh.rd.scripts = sh.rd.scripts[:len(sh.rd.scripts)-1] }()
-	args = positional(body, append([]string{p}, args...))
+	args = sh.rd.positional(body, append([]string{p}, args...))
 	if here {
 		old := sh.args
 		if len(args) != 1 { // without arguments it sees the shell's own
@@ -1256,7 +1299,7 @@ func (rd *reader) fillIn(w []string, placeholder string, piped []string, text st
 		switch {
 		case !strings.Contains(a, placeholder):
 			out = append(out, a)
-		case a == placeholder && i > 1 && strings.HasPrefix(w[i-1], "-") && strings.HasSuffix(w[i-1], "c") && slices.Contains(shells, filepath.Base(w[i-2])):
+		case rd.guess && a == placeholder && i > 1 && strings.HasPrefix(w[i-1], "-") && strings.HasSuffix(w[i-1], "c") && slices.Contains(shells, filepath.Base(w[i-2])):
 			out = append(out, text) // sh -c {}: what is piped in is the script
 		case strings.ContainsAny(a, " \t\n"):
 			out = append(out, strings.ReplaceAll(a, placeholder, all))
@@ -1375,8 +1418,10 @@ read:
 		}
 		return nil, nil, outcome{ok: true}
 	case "read":
-		sh.read(w[1:])
-		return nil, nil, either
+		if sh.rd.guess {
+			sh.read(w[1:])
+			return nil, nil, either
+		}
 	case "cd", "pushd":
 		var args []string
 		for i, a := range w[1:] {
@@ -1515,8 +1560,8 @@ read:
 			case c: // the script -c runs
 				sub := sh.copyPtr()
 				sub.piped = stdin
-				if sub.args = positional(a, w[i+1:]); len(w) == i+1 {
-					sub.args = positional(a, []string{name})
+				if sub.args = sh.rd.positional(a, w[i+1:]); len(w) == i+1 {
+					sub.args = sh.rd.positional(a, []string{name})
 				}
 				runs, _ := sh.rd.read(a, []*shellState{sub}, depth+1)
 				return runs, nil, either
@@ -1589,7 +1634,7 @@ read:
 			return []gitRun{{Dir: sh.cur, Args: append([]string{"gh"}, w[1:]...)}}, nil, either
 		}
 	}
-	if slices.Contains(filters, name) && len(stdin) > 0 {
+	if sh.rd.guess && slices.Contains(filters, name) && len(stdin) > 0 {
 		if writes = slices.Clone(stdin); !slices.Contains(writes, unreadable) {
 			writes = append(writes, unreadable) // what it changed or left out
 		}
@@ -1650,7 +1695,7 @@ read:
 			case placeholder == "": // the words piped in are its command's last arguments
 				rest = append(rest, piped...)
 				for _, p := range piped {
-					if strings.HasSuffix(p, manyFiles) { // more than one: sh -c takes the first as $0
+					if sh.rd.guess && strings.HasSuffix(p, manyFiles) { // more than one: sh -c takes the first as $0
 						rest = append(rest, p)
 					}
 				}
@@ -1676,18 +1721,13 @@ read:
 		}
 		if filled != nil && sh.fill != fillUnknown {
 			// the words may stand for others (find's do), so git's folder
-			// stays unknown above; here they tell a write into .git, and a
-			// git command that is itself piped in
+			// stays unknown above; here they only tell a write into .git,
+			// and in the second reading a git command that is piped in
 			sub := sh.copyPtr()
 			sub.fill = fillPiped
 			f, _, _ := sub.simple(filled, stdin, depth)
 			for _, x := range f {
-				if !x.Unknown && !slices.ContainsFunc(runs, func(y gitRun) bool {
-					if x.IntoGit || y.IntoGit || y.Unknown {
-						return x.IntoGit && y.IntoGit && y.Dir == x.Dir
-					}
-					return y.Args[0] == x.Args[0]
-				}) {
+				if x.IntoGit && !slices.ContainsFunc(runs, func(y gitRun) bool { return y.IntoGit && y.Dir == x.Dir }) || sh.rd.guess && !x.IntoGit {
 					runs = append(runs, x)
 				}
 			}
@@ -2448,7 +2488,7 @@ func (sh *shellState) substitute(t token) string {
 				if g := gitDirOf(sh.cur); g != "" {
 					v = filepath.Join(g, rest)
 				}
-			} else {
+			} else if sh.rd.guess && !t.quoted { // "$(...)" is text more often than paths
 				v = listedInGit(s)
 			}
 		}
