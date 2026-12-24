@@ -165,7 +165,7 @@ count only for a given client. The JSON says `"providerForced": true` then.
 
 ```
 $ gitbrella check
-gitbrella v1.0.0
+gitbrella v1.0.4
 repository: /Users/jane/Library/Mobile Documents/com~apple~CloudDocs/notes
 git dir:    /Users/jane/Library/Mobile Documents/com~apple~CloudDocs/notes/.git
 sync:       icloud

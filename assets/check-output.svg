@@ -14,7 +14,7 @@
   <circle class="dot" cx="54" cy="20" r="5"/>
   <g xml:space="preserve">
     <text x="24" y="60"><tspan class="m">$ </tspan><tspan class="t" font-weight="600">gitbrella check</tspan></text>
-    <text class="m" x="24" y="84">gitbrella v1.0.0</text>
+    <text class="m" x="24" y="84">gitbrella v1.0.4</text>
     <text x="24" y="104"><tspan class="m">repository: </tspan><tspan class="t">/Users/jane/Library/Mobile Documents/com~apple~CloudDocs/notes</tspan></text>
     <text x="24" y="124"><tspan class="m">git dir:    </tspan><tspan class="t">/Users/jane/Library/Mobile Documents/com~apple~CloudDocs/notes/.git</tspan></text>
     <text x="24" y="144"><tspan class="m">sync:       </tspan><tspan class="t">icloud</tspan></text>

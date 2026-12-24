@@ -21,7 +21,7 @@ body:
     id: version
     attributes:
       label: gitbrella version
-      placeholder: gitbrella v1.0.0
+      placeholder: gitbrella v1.0.4
     validations:
       required: true
   - type: input

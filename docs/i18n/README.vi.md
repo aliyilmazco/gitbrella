@@ -125,7 +125,7 @@ Mã thoát: **0** không có hư hỏng, **1** phát hiện hư hỏng, **2** kh
 
 ```
 $ gitbrella check
-gitbrella v1.0.0
+gitbrella v1.0.4
 repository: /Users/jane/Library/Mobile Documents/com~apple~CloudDocs/notes
 git dir:    /Users/jane/Library/Mobile Documents/com~apple~CloudDocs/notes/.git
 sync:       icloud

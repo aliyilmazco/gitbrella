@@ -125,7 +125,7 @@ Code de sortie : **0** aucun dégât, **1** dégâts trouvés, **2** la vérific
 
 ```
 $ gitbrella check
-gitbrella v1.0.0
+gitbrella v1.0.4
 repository: /Users/jane/Library/Mobile Documents/com~apple~CloudDocs/notes
 git dir:    /Users/jane/Library/Mobile Documents/com~apple~CloudDocs/notes/.git
 sync:       icloud

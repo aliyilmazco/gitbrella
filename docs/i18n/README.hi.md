@@ -125,7 +125,7 @@ Exit कोड: **0** कोई नुकसान नहीं, **1** नुक
 
 ```
 $ gitbrella check
-gitbrella v1.0.0
+gitbrella v1.0.4
 repository: /Users/jane/Library/Mobile Documents/com~apple~CloudDocs/notes
 git dir:    /Users/jane/Library/Mobile Documents/com~apple~CloudDocs/notes/.git
 sync:       icloud

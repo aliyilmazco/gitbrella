@@ -125,7 +125,7 @@ Status de saída: **0** nenhum dano, **1** dano encontrado, **2** a verificaçã
 
 ```
 $ gitbrella check
-gitbrella v1.0.0
+gitbrella v1.0.4
 repository: /Users/jane/Library/Mobile Documents/com~apple~CloudDocs/notes
 git dir:    /Users/jane/Library/Mobile Documents/com~apple~CloudDocs/notes/.git
 sync:       icloud
