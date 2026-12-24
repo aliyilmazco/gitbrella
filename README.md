@@ -299,7 +299,10 @@ their hooks. It reads the event the agent passes on stdin:
     (`timeout`, `sudo`, `nice`, `xargs`, `env`), and the scripts a shell is
     given (`-c`, `eval`, `watch`, `source`, a file, a heredoc, `bash < f`, a
     pipe into `sh`). Functions and aliases the command defines are read where
-    they are called. A shell script run by its path or given to a shell
+    they are called, with the arguments given there (`$1`, `$@`), as `sh -c`
+    is. The paths `find`, `ls` or `echo` print are followed through a pipe,
+    also past `grep`, `head`, `sort` and the like, into `xargs` and `read`.
+    A shell script run by its path or given to a shell
     (`./deploy.sh`, `bash deploy.sh`) is read when it is a small file on this
     machine (through a symlink too, once even when it runs itself). `make`,
     `npm run` and the like are not read.
